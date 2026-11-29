@@ -55,19 +55,18 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: gradle -p android :app:assembleRelease
-      - name: stage candidate APK with family filename and checksum sidecar
+      - name: stage candidate APK with family filename
         run: |
           TAG="${{ steps.v.outputs.tag }}"
           APK="nada-${TAG}.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$APK"
-          ( cd android/app/build/outputs/apk/release && sha256sum app-release.apk ) | sed "s|app-release.apk|$APK|" > "$APK.sha256"
+          # no sidecar asset: GitHub's asset digest is the checksum
       - name: upload candidate for the byte check
         uses: actions/upload-artifact@v4
         with:
           name: candidate-apk
           path: |
             nada-*.apk
-            nada-*.apk.sha256
           retention-days: 1
 
   candidate-bytes:
@@ -99,9 +98,9 @@ jobs:
         run: |
           TAG="${{ needs.release.outputs.tag }}"
           APK="nada-${TAG}.apk"
-          gh release create "$TAG" "dist/$APK" "dist/$APK.sha256" \
+          gh release create "$TAG" "dist/$APK" \
             --title "$TAG" --generate-notes || \
-          gh release upload "$TAG" "dist/$APK" "dist/$APK.sha256" --clobber
+          gh release upload "$TAG" "dist/$APK" --clobber
 
   verify:
     # post-publish: verifies the live release (tag, APK name, checksum,
