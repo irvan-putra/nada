@@ -134,6 +134,10 @@ a runtime dependency.
   are unaffected; reinstall-over-itself cycles during testing may show this.
 - The production app carries no test hooks or automation extras.
 
+## Roadmap ideas
+
+- **Recipe-draft pill (idea).** The Android app wraps the web editor, so this needs a small native bridge. While a recipe draft is open with edits not yet built or saved, show an Android 16 Live Update (promoted ongoing notification): the recipe title as the status-bar chip, with one action that jumps back into the editor. It clears when the recipe is built or the draft is discarded, and it never resurrects an old draft as a reminder. Below Android 16 it degrades to the normal ongoing notification. Background: [Continue Reading pill](https://vanipy.com/kaji/continue-reading-pill/). Nothing built.
+
 ## License
 
 GNU Affero General Public License v3.0. See LICENSE.
