@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Build the signed release APK, install it on the emulator, and prove the save
-# path by driving the real UI: launch the app, tap the page's Build button
-# through the accessibility tree (uiautomator dump + input tap), screenshot,
-# and require the saved .mid in Music/nada. The production app carries no test
-# hooks or automation extras. Invoked as one line from the emulator CI step:
+# path by driving the real UI: launch the app, scroll to the page's Build button
+# (found by its exact CSS color), tap it, screenshot, and require the saved .mid
+# in Music/nada. The production app carries no test hooks or automation extras.
+# Invoked as one line from the emulator CI step:
 # android-emulator-runner runs each script line in its own shell, so all state
 # must live inside this file.
 set -euo pipefail
@@ -22,8 +22,30 @@ sleep 6  # let the bundled page finish loading
 # find the page's Build button by its exact CSS color instead: #0b7285 teal,
 # the only solid-teal element on the page (button.primary in web/index.html).
 pip install pillow==12.3.0 --quiet
-adb exec-out screencap -p > "$RUNNER_TEMP/nada-pre-tap.png"
-TAP=$(python3 - "$RUNNER_TEMP/nada-pre-tap.png" <<'PY'
+
+# Diagnostics for a failure: the screen the emulator reports, the focused
+# window, and a logcat that covers this script (ci-emulator-tests.sh kills its
+# own logcat before the release app is even installed).
+adb shell wm size || true
+adb shell wm density || true
+adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true
+adb logcat -c
+adb logcat -v threadtime > "$RUNNER_TEMP/nada-runtime-logcat.txt" 2>&1 &
+RUNTIME_LOGCAT_PID=$!
+trap 'kill "$RUNTIME_LOGCAT_PID" 2>/dev/null || true' EXIT
+
+SIZE=$(adb shell wm size | tr -d '\r' | sed -n 's/^Physical size: //p' | head -1)
+SW=${SIZE%x*}
+SH=${SIZE#*x}
+if [ -z "$SW" ] || [ -z "$SH" ]; then
+  echo "ERROR: could not read the screen size from 'adb shell wm size'; cannot scroll to the Build button"
+  exit 1
+fi
+echo "screen: ${SW}x${SH}"
+
+# Center of the teal Build button in the given screenshot, or nothing.
+scan_teal() {
+  python3 - "$1" <<'PY'
 import sys
 from PIL import Image
 im = Image.open(sys.argv[1]).convert('RGB')
@@ -34,16 +56,34 @@ for y in range(h):
     for x in range(w):
         r, g, b = px[x, y]
         if abs(r - 11) <= 2 and abs(g - 114) <= 2 and abs(b - 133) <= 2:
-            xs.append(x); ys.append(y)
+            xs.append(x)
+            ys.append(y)
 if xs:
     print((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
 PY
-)
+}
+
+# The Build button sits under the recipe textarea, so on a phone-sized screen it
+# starts below the fold (a banner added above the textarea on 2026-11-20 pushed
+# it there). Scroll down until it is on screen instead of assuming the first
+# screenshot shows it; a swipe that starts inside the textarea scrolls the
+# textarea first and chains to the page once the textarea is at its end.
+TAP=""
+for attempt in 1 2 3 4 5 6 7 8; do
+  adb exec-out screencap -p > "$RUNNER_TEMP/nada-pre-tap.png"
+  TAP=$(scan_teal "$RUNNER_TEMP/nada-pre-tap.png")
+  if [ -n "$TAP" ]; then
+    echo "Build button on screen after $((attempt - 1)) scroll(s): tapping at $TAP"
+    break
+  fi
+  echo "attempt $attempt: teal Build button not on screen yet; scrolling down"
+  adb shell input swipe $((SW / 2)) $((SH * 80 / 100)) $((SW / 2)) $((SH * 25 / 100)) 300
+  sleep 1
+done
 if [ -z "$TAP" ]; then
-  echo "ERROR: teal Build button (#0b7285) not found on screen; see nada-pre-tap.png in diagnostics"
+  echo "ERROR: teal Build button (#0b7285) not found after scrolling to the bottom of the page; see nada-pre-tap.png and nada-runtime-logcat.txt in diagnostics"
   exit 1
 fi
-echo "tapping Build button at $TAP"
 adb shell input tap $TAP
 sleep 3
 adb exec-out screencap -p > "$RUNNER_TEMP/nada-runtime-1.png"

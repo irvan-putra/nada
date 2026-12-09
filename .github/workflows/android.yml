@@ -72,6 +72,8 @@ jobs:
             android/app/build/reports/androidTests/**
             android/app/build/outputs/androidTest-results/**
             ${{ runner.temp }}/nada-logcat.txt
+            ${{ runner.temp }}/nada-runtime-logcat.txt
+            ${{ runner.temp }}/nada-pre-tap.png
             ${{ runner.temp }}/nada-runtime-1.png
             ${{ runner.temp }}/nada-runtime-2.png
           if-no-files-found: ignore
