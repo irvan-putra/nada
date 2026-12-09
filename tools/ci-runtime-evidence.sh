@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Build the signed release APK, install it on the emulator, and prove the save
-# path by driving the real UI: launch the app, scroll to the page's Build button
-# (found by its exact CSS color), tap it, screenshot, and require the saved .mid
-# in Music/nada. The production app carries no test hooks or automation extras.
+# path by driving the real UI: launch the app, find the page's Build button
+# (by its exact CSS color; above the fold on a 320dp phone since the action row
+# moved above the recipe textarea on 2026-12-09), tap it, screenshot, and
+# require the saved .mid in Music/nada. The production app carries no test hooks
+# or automation extras.
 # Invoked as one line from the emulator CI step:
 # android-emulator-runner runs each script line in its own shell, so all state
 # must live inside this file.
@@ -63,17 +65,22 @@ if xs:
 PY
 }
 
-# The Build button sits under the recipe textarea, so on a phone-sized screen it
-# starts below the fold (a banner added above the textarea on 2026-11-20 pushed
-# it there). Scroll down until it is on screen instead of assuming the first
-# screenshot shows it; a swipe that starts inside the textarea scrolls the
-# textarea first and chains to the page once the textarea is at its end.
+# The action row (Validate, Build .mid, Play preview, Stop) sits above the
+# recipe textarea, so the Build button is on the first screen even at 320dp.
+# Keep scrolling as a fallback rather than assuming it: content above the row
+# has pushed it off-screen before (the Android banner added 2026-11-20), and a
+# warning in the log is cheaper than a red run. A swipe that starts inside the
+# textarea scrolls the textarea first and chains to the page once it is at its
+# end.
 TAP=""
 for attempt in 1 2 3 4 5 6 7 8; do
   adb exec-out screencap -p > "$RUNNER_TEMP/nada-pre-tap.png"
   TAP=$(scan_teal "$RUNNER_TEMP/nada-pre-tap.png")
   if [ -n "$TAP" ]; then
     echo "Build button on screen after $((attempt - 1)) scroll(s): tapping at $TAP"
+    if [ "$attempt" -gt 1 ]; then
+      echo "WARN: the Build button was not on the first frame; the action row should stay above the recipe textarea on a 320dp phone"
+    fi
     break
   fi
   echo "attempt $attempt: teal Build button not on screen yet; scrolling down"
