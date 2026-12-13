@@ -4,8 +4,6 @@ Deterministic MIDI generation: a small structured recipe in, a valid
 `.mid` file out. No composition, no randomness, no network. The same
 recipe always produces byte-identical output.
 
-The roadmap is the [Roadmap ideas](#roadmap-ideas): one line per item, each pointing at its issue.
-
 nada exists so that something that cannot write code (a person describing
 a song, or a chatbot such as the Daya project)
 can still produce real music files: it writes a small JSON recipe, and
@@ -22,6 +20,8 @@ in the [kaji gallery](https://vanipy.com/kaji/apk/).
 Project boundary (per the owner): nada stays a precise recipe-to-MIDI
 generator. The conversational composing workshop is a separate project,
 Denting; nada does not grow chat or free-form composition features.
+
+The roadmap is the [Roadmap ideas](#roadmap-ideas): one line per item, each pointing at its issue.
 
 ## Usage
 
