@@ -1,6 +1,7 @@
 plugins {
     id "com.android.application"
     id "org.jetbrains.kotlin.android"
+    id "jacoco"
 }
 
 android {
@@ -27,6 +28,12 @@ android {
         }
     }
 
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+        }
+    }
+
     defaultConfig {
         applicationId "com.vanipy.nada"
         minSdk 24
@@ -47,6 +54,10 @@ android {
 
 dependencies {
     implementation "androidx.webkit:webkit:1.8.0"
+
+    // Local-only JVM tests (Robolectric); never shipped in the APK.
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.robolectric:robolectric:4.13"
     androidTestImplementation "androidx.test.ext:junit:1.2.1"
     androidTestImplementation "androidx.test:runner:1.6.2"
     androidTestImplementation "androidx.test:rules:1.6.1"
@@ -65,3 +76,40 @@ tasks.register("syncWebAssets", Copy) {
     }
 }
 preBuild.dependsOn("syncWebAssets")
+
+// ---- coverage ------------------------------------------------------------------------------
+// The measured classes are the ones the build actually writes, read from the jar rather than a
+// guessed intermediate path. R and BuildConfig are generated from the manifest and resources, not
+// written in this repo, so they are the only classes left out.
+jacoco { toolVersion = "0.8.12" }
+
+def appClasses = { project ->
+    def jar = project.file(
+            "$project.buildDir/intermediates/runtime_app_classes_jar/debug/bundleDebugClassesToRuntimeJar/classes.jar")
+    def tree = jar.exists() ? project.zipTree(jar) : project.fileTree("$project.buildDir/tmp/kotlin-classes/debug")
+    tree.matching {
+        include "com/vanipy/nada/**"
+        exclude "**/R.class", "**/R\$*.class", "**/BuildConfig.class"
+    }
+}
+
+// Both layouts AGP has used for the unit-test execution data, listed together: an empty
+// executionData set makes the report task skip silently, which reads as "nothing to report".
+def unitData = { project ->
+    project.fileTree("$project.buildDir") {
+        include "outputs/unit_test_code_coverage/debugUnitTest/**/*.exec"
+        include "jacoco/testDebugUnitTest.exec"
+    }
+}
+
+tasks.register("jacocoTestReport", JacocoReport) {
+    dependsOn "testDebugUnitTest"
+    classDirectories.setFrom(files { appClasses(project) })
+    sourceDirectories.setFrom files("src/main/java")
+    executionData.setFrom unitData(project)
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = true
+    }
+}
