@@ -37,6 +37,8 @@ class MainActivityTest {
         bridge.javaClass
             .getMethod("saveMidi", String::class.java, String::class.java)
             .invoke(bridge, base64, name)
+        // The bridge answers on the UI thread, so the toast is only there once the queue drains.
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
     }
 
     private fun base64(text: String): String =
@@ -111,14 +113,16 @@ class MainActivityTest {
     fun theClientServesTheBundledPage() {
         val a = activity()
         val client = shadowOf(a.webView).webViewClient
-        val request = shadowOf(Uri.parse("https://appassets.androidplatform.net/assets/web/index.html"))
+        val request = requestFor(
+            Uri.parse("https://appassets.androidplatform.net/assets/web/index.html")
+        )
 
         val response: WebResourceResponse? = client.shouldInterceptRequest(a.webView, request)
 
         assertNotNull("the bundled page is served from the app's own assets", response)
     }
 
-    private fun shadowOf(uri: Uri): WebResourceRequest = FakeRequest(uri)
+    private fun requestFor(uri: Uri): WebResourceRequest = FakeRequest(uri)
 
     /** A request the client can answer: Robolectric does not build these itself. */
     class FakeRequest(private val target: Uri) : WebResourceRequest {
