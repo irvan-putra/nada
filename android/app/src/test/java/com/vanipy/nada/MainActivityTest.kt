@@ -56,6 +56,7 @@ class MainActivityTest {
             if (refuse) return null
             insertedName = values?.getAsString("_display_name")
             file = File(context!!.cacheDir, "saved.bin")
+            file!!.createNewFile()
             return Uri.parse("content://media/external/audio/media/1")
         }
 
@@ -142,7 +143,7 @@ class MainActivityTest {
         save(a, base64("midi-bytes"), "song.mid")
 
         assertEquals("the file keeps the name the page asked for", "song.mid", store.insertedName)
-        assertEquals("with the bytes it decoded", "midi-bytes", String(store.written ?: store.file!!.readBytes()))
+        assertEquals("with the bytes it decoded", "midi-bytes", store.file!!.readText())
         assertTrue(
             "and the phone says where it went: " + ShadowToast.getTextOfLatestToast(),
             ShadowToast.getTextOfLatestToast()?.contains("saved to Music/nada/song.mid") == true
