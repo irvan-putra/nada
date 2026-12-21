@@ -1,5 +1,13 @@
 package com.vanipy.nada
 
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -11,14 +19,73 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
+import java.io.File
 
-/** The screen: what it loads, and what the page may ask it to save. */
+/** The screen: what it loads, what it serves, and what the page may ask it to save. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [32])
 class MainActivityTest {
 
     private fun activity(): MainActivity =
         Robolectric.buildActivity(MainActivity::class.java).setup().get()
+
+    private fun bridgeOf(a: MainActivity): Any =
+        shadowOf(a.webView).getJavascriptInterface("NadaBridge")
+
+    private fun save(a: MainActivity, base64: String, name: String) {
+        val bridge = bridgeOf(a)
+        bridge.javaClass
+            .getMethod("saveMidi", String::class.java, String::class.java)
+            .invoke(bridge, base64, name)
+    }
+
+    private fun base64(text: String): String =
+        android.util.Base64.encodeToString(text.toByteArray(), android.util.Base64.NO_WRAP)
+
+    /** Stands in for the MediaStore the app writes through. */
+    class FakeMediaStore : ContentProvider() {
+        var insertedName: String? = null
+        var written: ByteArray? = null
+        var file: File? = null
+        var refuse = false
+
+        override fun onCreate(): Boolean = true
+        override fun insert(uri: Uri, values: ContentValues?): Uri? {
+            if (refuse) return null
+            insertedName = values?.getAsString("_display_name")
+            file = File(context!!.cacheDir, "saved.bin")
+            return Uri.parse("content://media/external/audio/media/1")
+        }
+
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? =
+            ParcelFileDescriptor.open(
+                file!!,
+                ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_READ_WRITE
+            )
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?
+        ): Cursor? = null
+
+        override fun getType(uri: Uri): String? = null
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            selection: String?,
+            selectionArgs: Array<out String>?
+        ): Int = 0
+    }
+
+    private fun mediaStore(a: MainActivity): FakeMediaStore {
+        val provider = Robolectric.buildContentProvider(FakeMediaStore::class.java).create().get()
+        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal("media", provider)
+        return provider
+    }
 
     @Test
     fun theScreenLoadsTheBundledAppWithScriptingAndStorage() {
@@ -37,20 +104,83 @@ class MainActivityTest {
     fun theBridgeIsReachableFromThePage() {
         val a = activity()
 
-        assertNotNull(
-            "the page saves through this name",
-            shadowOf(a.webView).getJavascriptInterface("NadaBridge")
+        assertNotNull("the page saves through this name", bridgeOf(a))
+    }
+
+    @Test
+    fun theClientServesTheBundledPage() {
+        val a = activity()
+        val client = shadowOf(a.webView).webViewClient
+        val request = shadowOf(Uri.parse("https://appassets.androidplatform.net/assets/web/index.html"))
+
+        val response: WebResourceResponse? = client.shouldInterceptRequest(a.webView, request)
+
+        assertNotNull("the bundled page is served from the app's own assets", response)
+    }
+
+    private fun shadowOf(uri: Uri): WebResourceRequest = FakeRequest(uri)
+
+    /** A request the client can answer: Robolectric does not build these itself. */
+    class FakeRequest(private val target: Uri) : WebResourceRequest {
+        override fun getUrl(): Uri = target
+        override fun isForMainFrame(): Boolean = true
+        override fun isRedirect(): Boolean = false
+        override fun hasGesture(): Boolean = false
+        override fun getMethod(): String = "GET"
+        override fun getRequestHeaders(): MutableMap<String, String> = mutableMapOf()
+    }
+
+    @Test
+    fun aSaveWritesTheBytesToTheMediaStore() {
+        val a = activity()
+        val store = mediaStore(a)
+
+        save(a, base64("midi-bytes"), "song.mid")
+
+        assertEquals("the file keeps the name the page asked for", "song.mid", store.insertedName)
+        assertEquals("with the bytes it decoded", "midi-bytes", String(store.written ?: store.file!!.readBytes()))
+        assertTrue(
+            "and the phone says where it went: " + ShadowToast.getTextOfLatestToast(),
+            ShadowToast.getTextOfLatestToast()?.contains("saved to Music/nada/song.mid") == true
+        )
+    }
+
+    @Test
+    fun anUnsafeFilenameIsMadeSafe() {
+        val a = activity()
+        val store = mediaStore(a)
+
+        save(a, base64("x"), "../../etc/passwd name.mid")
+
+        assertEquals(
+            "no path separators or spaces reach the store",
+            ".._.._etc_passwd_name.mid",
+            store.insertedName
         )
     }
 
     @Test
     fun aSaveWithBadBase64WritesNothing() {
         val a = activity()
-        val bridge = shadowOf(a.webView).getJavascriptInterface("NadaBridge")
+        val store = mediaStore(a)
 
-        val method = bridge.javaClass.getMethod("saveMidi", String::class.java, String::class.java)
-        method.invoke(bridge, "not base64 !!!", "x.mid")
+        save(a, "not base64 !!!", "x.mid")
 
-        assertNull("nothing was saved and nothing was said", ShadowToast.getTextOfLatestToast())
+        assertNull("nothing reached the store", store.insertedName)
+        assertNull("and nothing was said", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun aSaveTheStoreRefusesSaysSo() {
+        val a = activity()
+        val store = mediaStore(a)
+        store.refuse = true
+
+        save(a, base64("x"), "x.mid")
+
+        assertTrue(
+            "the phone does not claim a save that did not happen: " + ShadowToast.getTextOfLatestToast(),
+            ShadowToast.getTextOfLatestToast()?.contains("save failed") == true
+        )
     }
 }
