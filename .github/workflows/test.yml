@@ -19,10 +19,8 @@ jobs:
       - name: optional mido cross-check
         run: pip install mido && python -m unittest tests.test_nada -v
       - name: JS/Python byte parity on example fixtures
-        run: |
-          node tests/parity.js
-          for f in examples/*.json; do
-            b=$(basename "$f" .json)
-            python nada.py build "$f" -o "/tmp/$b.py.mid"
-            cmp "/tmp/$b.py.mid" "/tmp/$b.js.mid"
-          done
+        # parity.js does the whole check itself: it builds the JS bytes, runs the Python build into
+        # its own temp file, compares them and exits non-zero on a mismatch. The shell loop that
+        # used to follow it compared against a file parity.js never wrote, so this step failed on
+        # main with "cmp: /tmp/<name>.js.mid: No such file or directory" after printing PARITY OK.
+        run: node tests/parity.js
