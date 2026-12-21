@@ -1,17 +1,16 @@
 package com.vanipy.nada
 
-import static org.junit.Assert.assertEquals
-import static org.junit.Assert.assertFalse
-import static org.junit.Assert.assertNotNull
-import static org.junit.Assert.assertTrue
-
-import android.util.Base64
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
 /** The screen: what it loads, and what the page may ask it to save. */
 @RunWith(RobolectricTestRunner::class)
@@ -52,6 +51,6 @@ class MainActivityTest {
         val method = bridge.javaClass.getMethod("saveMidi", String::class.java, String::class.java)
         method.invoke(bridge, "not base64 !!!", "x.mid")
 
-        assertTrue("nothing was saved", shadowOf(a).shownToasts.isEmpty())
+        assertNull("nothing was saved and nothing was said", ShadowToast.getTextOfLatestToast())
     }
 }
