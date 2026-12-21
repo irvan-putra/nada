@@ -1,22 +1,22 @@
 {
  "totals": {
-  "instructions": 119,
-  "branches": 0,
-  "functions": 7,
-  "lines": 22
+  "instructions": 271,
+  "branches": 5,
+  "functions": 10,
+  "lines": 45
  },
  "files": {
   "instructions": {
-   "com/vanipy/nada/MainActivity.kt": 119
+   "com/vanipy/nada/MainActivity.kt": 271
   },
   "branches": {
-   "com/vanipy/nada/MainActivity.kt": 0
+   "com/vanipy/nada/MainActivity.kt": 5
   },
   "functions": {
-   "com/vanipy/nada/MainActivity.kt": 7
+   "com/vanipy/nada/MainActivity.kt": 10
   },
   "lines": {
-   "com/vanipy/nada/MainActivity.kt": 22
+   "com/vanipy/nada/MainActivity.kt": 45
   }
  }
 }
