@@ -21,6 +21,10 @@ Project boundary (per the owner): nada stays a precise recipe-to-MIDI
 generator. The conversational composing workshop is a separate project,
 Denting; nada does not grow chat or free-form composition features.
 
+A finished song with vocals, made from lyrics, is a different job again:
+YuE2 does that, and it is written up in
+[Kaji](https://vanipy.com/kaji/yue/).
+
 The roadmap is the [Roadmap ideas](#roadmap-ideas): one line per item, each pointing at its issue.
 
 ## Usage
