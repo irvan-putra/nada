@@ -31,6 +31,15 @@ android {
     testOptions {
         unitTests {
             includeAndroidResources = true
+            // Robolectric defines the app's classes in its own sandbox classloader, which reports no
+            // source location; without this every class a Robolectric test exercises is measured as
+            // if it never ran. jdk.internal.* is out because the JDK's loader is not this app's code.
+            all {
+                jacoco {
+                    includeNoLocationClasses = true
+                    excludes = ["jdk.internal.*"]
+                }
+            }
         }
     }
 
@@ -44,6 +53,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // The unit-test run has to record coverage at all, or the report is skipped and the
+            // gate verifies nothing.
+            enableUnitTestCoverage true
+        }
         release {
             if (System.getenv("SIGNING_KEYSTORE_PATH") != null) {
                 signingConfig signingConfigs.release
