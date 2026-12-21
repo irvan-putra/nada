@@ -136,6 +136,23 @@ class MainActivityTest {
     }
 
     @Test
+    fun aPageThatFailsToLoadIsRecorded() {
+        val a = activity()
+        val client = shadowOf(a.webView).webViewClient
+        val error = org.mockito.Mockito.mock(android.webkit.WebResourceError::class.java)
+        org.mockito.Mockito.`when`(error.errorCode).thenReturn(-2)
+        org.mockito.Mockito.`when`(error.description).thenReturn("net::ERR_NAME_NOT_RESOLVED")
+
+        // Nothing to assert on a log line; the point is that the callback the platform calls for a
+        // failed load runs without throwing.
+        client.onReceivedError(
+            a.webView,
+            requestFor(Uri.parse("https://appassets.androidplatform.net/assets/web/index.html")),
+            error
+        )
+    }
+
+    @Test
     fun aSaveWritesTheBytesToTheMediaStore() {
         val a = activity()
         val store = mediaStore(a)
