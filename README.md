@@ -139,6 +139,7 @@ a runtime dependency.
 ## Roadmap ideas
 
 - **Recipe-draft pill (idea).** The Android app wraps the web editor, so this needs a small native bridge. While a recipe draft is open with edits not yet built or saved, show an Android 16 Live Update (promoted ongoing notification): the recipe title as the status-bar chip, with one action that jumps back into the editor. It clears when the recipe is built or the draft is discarded, and it never resurrects an old draft as a reminder. Below Android 16 it degrades to the normal ongoing notification. Background: [Continue Reading pill](https://vanipy.com/kaji/continue-reading-pill/). Nothing built. Tracked as issue #2.
+- **Roll in the editor (idea).** A piano roll above the recipe textarea, drawn from the same validated recipe the preview plays: typing a note moves the block, the playhead crosses it while the preview runs, and a click starts there. The roll is a view of `built.recipe`, not a second model of the song. Background: [Drawing dynamic visualizations](https://vanipy.com/kaji/drawing-dynamic-visualizations/). Nothing built. Tracked as issue #3.
 
 ## License
 
