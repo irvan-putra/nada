@@ -56,7 +56,7 @@ import os
 import sys
 import xml.etree.ElementTree as ET
 
-DEFAULT_REPORT = "app/build/reports/jacoco/testDebugUnitTest/testDebugUnitTest.xml"
+DEFAULT_REPORT = "app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml"
 DEFAULT_BASELINE = "tools/coverage-baseline.json"
 
 # The four measures the gate covers. Every one of them is ratcheted per file and in total, and a

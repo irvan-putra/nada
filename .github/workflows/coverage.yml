@@ -43,5 +43,5 @@ jobs:
         if: always()
         with:
           name: coverage-report
-          path: android/app/build/reports/jacoco/testDebugUnitTest/
+          path: android/app/build/reports/jacoco/jacocoTestReport/
           if-no-files-found: warn
