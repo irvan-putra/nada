@@ -26,6 +26,19 @@ import java.io.File
 @Config(sdk = [32])
 class MainActivityTest {
 
+    /** The seam as it shipped, so a test that swaps it cannot leave the next one without it. */
+    private lateinit var shippedOpenStream: (Context, Uri) -> java.io.OutputStream?
+
+    @org.junit.Before
+    fun captureSeam() {
+        shippedOpenStream = MainActivity.openOutputStreamFor
+    }
+
+    @org.junit.After
+    fun restoreSeam() {
+        MainActivity.openOutputStreamFor = shippedOpenStream
+    }
+
     private fun activity(): MainActivity =
         Robolectric.buildActivity(MainActivity::class.java).setup().get()
 
@@ -193,6 +206,57 @@ class MainActivityTest {
 
         assertNull("nothing reached the store", store.insertedName)
         assertNull("and nothing was said", ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun aSaveWhoseStreamCannotBeOpenedSaysItFailed() {
+        val a = activity()
+        val store = mediaStore(a)
+        MainActivity.openOutputStreamFor = { _, _ -> null }
+        try {
+            save(a, base64("midi-bytes"), "song.mid")
+
+            assertEquals("the store was still asked for the name", "song.mid", store.insertedName)
+            assertEquals(
+                "the page hears a failed save rather than an exception",
+                "save failed",
+                ShadowToast.getTextOfLatestToast()
+            )
+            assertNull("and nothing was written", store.written)
+        } finally {
+            MainActivity.openOutputStreamFor = shippedOpenStream
+        }
+    }
+
+    @Test
+    fun aWriteThatFailsPartWayClosesTheStreamAndThrows() {
+        val a = activity()
+        mediaStore(a)
+        var closed = false
+        MainActivity.openOutputStreamFor = { _, _ ->
+            object : java.io.OutputStream() {
+                override fun write(b: Int) {
+                    throw java.io.IOException("disk full")
+                }
+
+                override fun close() {
+                    closed = true
+                }
+            }
+        }
+        try {
+            val failure = try {
+                save(a, base64("midi-bytes"), "song.mid")
+                null
+            } catch (e: java.lang.reflect.InvocationTargetException) {
+                e
+            }
+            assertTrue("the failure reaches the page as an exception", failure != null)
+            assertTrue(failure!!.cause is java.io.IOException)
+            assertTrue("and the stream is closed on the way out", closed)
+        } finally {
+            MainActivity.openOutputStreamFor = shippedOpenStream
+        }
     }
 
     @Test

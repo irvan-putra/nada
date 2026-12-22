@@ -2,6 +2,8 @@ package com.vanipy.nada
 
 import android.app.Activity
 import android.content.ContentValues
+import android.content.Context
+import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.webkit.JavascriptInterface
@@ -17,6 +19,16 @@ import androidx.webkit.WebViewAssetLoader
 class MainActivity : Activity() {
 
     internal lateinit var webView: WebView
+
+    companion object {
+        /**
+         * Test seam: how a save opens its destination. The app asks the content resolver; a JVM test
+         * can answer with no stream, which is the case the page has to hear as a failed save.
+         */
+        var openOutputStreamFor: (Context, Uri) -> java.io.OutputStream? = { context, uri ->
+            context.contentResolver.openOutputStream(uri)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,7 +79,7 @@ class MainActivity : Activity() {
                     values
                 )
                 Log.i("nada", "saveMidi insert uri=$uri bytes=${bytes.size}")
-                val ok = uri?.let { contentResolver.openOutputStream(it) }?.use {
+                val ok = uri?.let { openOutputStreamFor(this@MainActivity, it) }?.use {
                     it.write(bytes)
                     true
                 } ?: false
