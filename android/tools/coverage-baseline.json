@@ -1,13 +1,13 @@
 {
  "totals": {
-  "instructions": 306,
+  "instructions": 256,
   "branches": 6,
   "functions": 14,
   "lines": 48
  },
  "files": {
   "instructions": {
-   "com/vanipy/nada/MainActivity.kt": 306
+   "com/vanipy/nada/MainActivity.kt": 256
   },
   "branches": {
    "com/vanipy/nada/MainActivity.kt": 6
