@@ -1,9 +1,10 @@
 # JVM unit-test coverage for the app, and the ratchet that keeps it from going down.
 #
-# The target is 100% instructions, branches, functions and lines with no exclusions. Until the suite
-# gets there the ratchet holds the ground already covered: every source file's covered counts are
-# recorded in android/tools/coverage-baseline.json, a run that covers fewer fails, and a run that
-# covers more fails until the baseline is raised in the same change.
+# The target is 100% instructions, branches, functions and lines with no exclusions, and the suite
+# is there: this gate now holds that line rather than climbing towards it. Every source file's
+# covered counts are recorded in android/tools/coverage-baseline.json, a run that covers fewer
+# fails, and a run that covers more fails until the baseline is raised in the same change. The step
+# fails the job on any non-zero exit: a check that cannot turn the run red is not a check.
 name: coverage
 
 on:
@@ -32,13 +33,10 @@ jobs:
       - name: Unit tests under coverage, then the report
         working-directory: android
         run: gradle --no-daemon testDebugUnitTest jacocoTestReport
-      - name: Coverage gate verdict
+      - name: Coverage gate
         if: always()
         working-directory: android
-        run: |
-          status=0
-          python3 tools/coverage-ratchet.py || status=$?
-          echo "gate verdict exit: $status (reported only until the suite reaches 100%)"
+        run: python3 tools/coverage-ratchet.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
