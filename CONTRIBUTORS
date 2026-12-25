@@ -9,3 +9,14 @@
 # guard, and patuh's identity check allows it too. How a new contributor is
 # recorded, and why it happens before the merge, is "Adding a contributor" in
 # CONTRIBUTING.md. An empty list means every commit here is the maintainer's.
+
+# Automation: the identities a workflow in this repository commits as. A commit
+# authored by an address here is machine output, not a person's work, and the
+# identity check allows it. Keep the list narrow: only identities a workflow here
+# actually writes, and name the workflow that writes it, because an entry here is
+# an exemption from the maintainer's address and nothing else gets one.
+#
+#   A:  the identity a workflow commits as, written "Name <address>"
+
+# .github/workflows/key-backup.yml commits to main.
+A:	GitHub Actions <41898282+github-actions[bot]@users.noreply.github.com>
