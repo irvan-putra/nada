@@ -17,7 +17,13 @@ jobs:
   local:
     runs-on: ubuntu-latest
     steps:
+      # On a pull_request run the default checkout is refs/pull/N/merge, GitHub's synthetic
+      # merge commit. Its committer is GitHub, not the maintainer, and ci/local-checks.sh
+      # identity checks the tip commit, so the check failed on every pull request for a
+      # commit nobody here wrote. Check out the pull request's own head instead.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
       - uses: jdx/mise-action@v3
       - name: hk run check
         run: |
