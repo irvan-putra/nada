@@ -37,6 +37,13 @@ jobs:
         if: always()
         working-directory: android
         run: python3 tools/coverage-ratchet.py
+      # The gate proves the numbers; this proves the gate. A check that cannot turn the run red
+      # is not a check, so every case here must fail: a report the ratchet cannot read, a baseline
+      # above the measurement, and a baseline below it. A case that passes fails this step.
+      - name: Coverage gate self-test
+        if: always()
+        working-directory: android
+        run: sh tools/coverage-gate-selftest.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
