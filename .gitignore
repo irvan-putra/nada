@@ -5,3 +5,6 @@ android/app/src/main/assets/
 android/.gradle/
 android/**/build/
 android/local.properties
+
+# The pinned bombadil binary and the trace a run keeps (tools/bootstrap.py)
+.tools/

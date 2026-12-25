@@ -25,6 +25,12 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.ref }}
           fetch-depth: 0
+      - name: Cache the pinned bombadil binary
+        # tools/bootstrap.py names the version and its digest; the key follows that file.
+        uses: actions/cache@v4
+        with:
+          path: .tools/bin
+          key: bombadil-${{ runner.os }}-${{ hashFiles('tools/bootstrap.py') }}
       - uses: jdx/mise-action@v3
       - name: hk run check
         env:

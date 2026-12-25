@@ -21,4 +21,13 @@ steps {
   ["files"] {
     check = "\(script) files"
   }
+  // The site is a real page with its own script, and nothing above runs it: a page whose
+  // script throws on load passes the other checks and shows a reader a blank block. This
+  // drives web/ in a real browser for a minute and fails when a page throws, rejects a
+  // promise it never handles, logs an error or answers 4xx/5xx. It serves the site on
+  // 127.0.0.1, under the /<repo>/ path the deployed project site uses, and never touches the
+  // deployed URL; the binary is pinned in tools/bootstrap.py. Added 2026-12-26.
+  ["bombadil"] {
+    check = "python3 \"$(git rev-parse --show-toplevel)/tools/bootstrap.py\" && python3 \"$(git rev-parse --show-toplevel)/tools/bombadil_check.py\""
+  }
 }
