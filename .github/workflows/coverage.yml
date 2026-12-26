@@ -39,7 +39,7 @@ jobs:
       - name: Coverage gate
         if: always()
         working-directory: android
-        run: python3 tools/coverage-ratchet.py
+        run: python3 tools/coverage-gate.py
       # The gate proves the numbers; this proves the gate. A check that cannot turn the run red
       # is not a check, so every case here must fail: a report the ratchet cannot read, a baseline
       # above the measurement, and a baseline below it. A case that passes fails this step.

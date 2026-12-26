@@ -1,22 +1,21 @@
 #!/bin/sh
-# The coverage gate self-test, run in the same job as the gate it proves.
+# The coverage gate's self-test, run in the same job as the gate it proves.
 #
-# A gate that cannot go red is not a gate. The ratchet has three ways to fail and this proves each
-# one against copies of the real report and baseline, in this job, on this run: a report it cannot
-# read, a figure below the record, and a figure above it. Every case must exit non-zero; a case
-# that passes fails this step, because a check that cannot turn the run red is not a check.
+# A gate that cannot go red is not a gate. This proves the gate fails for each
+# reason it can fail, against the report this job just produced, and that it
+# passes on that same report untouched - a gate that is red for the wrong reason
+# is no more trustworthy than one that cannot be red.
 #
-#     sh tools/coverage-gate-selftest.sh [report] [baseline]
+#     sh tools/coverage-gate-selftest.sh [report]
 set -u
 report=${1:-app/build/reports/jacoco/jacocoTestReport/jacocoTestReport.xml}
-baseline=${2:-tools/coverage-baseline.json}
 work=$(mktemp -d)
 failed=0
 
-expect_red() {  # name, report, baseline
+expect_red() {  # name, report
 	name=$1
-	if python3 tools/coverage-ratchet.py --report "$2" --baseline "$3" >"$work/$name.log" 2>&1; then
-		echo "::error::self-test $name passed; the ratchet did not notice, so it cannot be trusted to fail"
+	if python3 tools/coverage-gate.py --report "$2" >"$work/$name.log" 2>&1; then
+		echo "::error::self-test $name passed; the gate did not notice, so it cannot be trusted to fail"
 		tail -20 "$work/$name.log"
 		failed=$((failed + 1))
 	else
@@ -24,40 +23,52 @@ expect_red() {  # name, report, baseline
 	fi
 }
 
-# 1. A report that is not there. The ratchet must say so, not pass.
-expect_red missing-report "$work/absent.xml" "$baseline"
+# 1. A report that is not there. The gate must say so, not pass.
+expect_red missing-report "$work/absent.xml"
 
-# The other two need the real report and baseline to doctor.
-if [ -f "$report" ] && [ -f "$baseline" ]; then
-	python3 - "$baseline" "$work" <<'PY'
-import json, sys
-baseline, work = sys.argv[1], sys.argv[2]
-data = json.load(open(baseline))
+if [ ! -f "$report" ]; then
+	echo "::error::self-test cannot run: there is no report at $report, so the gate proved nothing"
+	exit 1
+fi
 
-def bump(delta, out):
-    d = json.loads(json.dumps(data))
-    for measure in ("lines", "branches"):
-        per_file = (d.get("files") or {}).get(measure) or {}
-        for key in sorted(per_file):
-            per_file[key] = max(0, per_file[key] + delta)
-            d["totals"][measure] = d["totals"].get(measure, 0) + delta
-            json.dump(d, open(out, "w"), indent=1, sort_keys=True)
-            return
-    raise SystemExit("no per-file figure to move in " + baseline)
+# 2. A report with one covered line taken away: the gate must name that file.
+python3 - "$report" "$work/doctored.xml" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
 
-bump(+1, work + "/baseline-high.json")   # a run that covers fewer than the record
-bump(-1, work + "/baseline-low.json")    # a run that covers more than the record
+source, out = sys.argv[1], sys.argv[2]
+tree = ET.parse(source)
+root = tree.getroot()
+changed = False
+for pkg in root.iter("package"):
+    for sf in pkg.iter("sourcefile"):
+        for counter in sf:
+            if counter.get("type") == "LINE" and int(counter.get("covered") or 0) > 0:
+                counter.set("covered", str(int(counter.get("covered")) - 1))
+                counter.set("missed", str(int(counter.get("missed") or 0) + 1))
+                changed = True
+                break
+        if changed:
+            break
+    if changed:
+        break
+if not changed:
+    sys.exit("no covered line to take away, so this case proves nothing")
+tree.write(out, encoding="utf-8", xml_declaration=True)
 PY
-	expect_red baseline-above-measurement "$report" "$work/baseline-high.json"
-	expect_red baseline-below-measurement "$report" "$work/baseline-low.json"
+expect_red one-line-short "$work/doctored.xml"
+
+# 3. The real report, untouched: the gate must pass, or it is red for a reason nobody named.
+if python3 tools/coverage-gate.py --report "$report" >"$work/real.log" 2>&1; then
+	echo "self-test real-report: green, as the job's own gate is"
 else
-	echo "::error::self-test cannot doctor the baseline: $report or $baseline is missing"
+	echo "::error::self-test real-report failed; the gate is red on the report this job produced"
+	tail -20 "$work/real.log"
 	failed=$((failed + 1))
 fi
 
-rm -rf "$work"
 if [ "$failed" -ne 0 ]; then
-	echo "coverage gate self-test: $failed case(s) did not go red"
+	echo "::error::the coverage gate self-test failed $failed case(s)"
 	exit 1
 fi
-echo "coverage gate self-test: every case went red, so the gate can still fail"
+echo "coverage gate self-test: every case behaved"
