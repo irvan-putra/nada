@@ -1,10 +1,10 @@
-# JVM unit-test coverage for the app, and the ratchet that keeps it from going down.
+# JVM unit-test coverage for the app, and the gate that holds it at 100.
 #
-# The target is 100% instructions, branches, functions and lines with no exclusions, and the suite
-# is there: this gate now holds that line rather than climbing towards it. Every source file's
-# covered counts are recorded in android/tools/coverage-baseline.json, a run that covers fewer
-# fails, and a run that covers more fails until the baseline is raised in the same change. The step
-# fails the job on any non-zero exit: a check that cannot turn the run red is not a check.
+# The target is 100% instructions, branches, functions and lines with no exclusions, and there is
+# no baseline to record: every file has to be fully covered on every measure, so a run fails on
+# anything short of 100 and the only ways to green are to write the test or to delete the code a
+# test cannot reach. The step fails the job on any non-zero exit: a check that cannot turn the run
+# red is not a check.
 name: coverage
 
 on:
@@ -41,8 +41,9 @@ jobs:
         working-directory: android
         run: python3 tools/coverage-gate.py
       # The gate proves the numbers; this proves the gate. A check that cannot turn the run red
-      # is not a check, so every case here must fail: a report the ratchet cannot read, a baseline
-      # above the measurement, and a baseline below it. A case that passes fails this step.
+      # is not a check, so the cases here must fail: a report the gate cannot read and a report
+      # with one covered line taken away. The untouched report must pass, or the gate is red for
+      # a reason nobody named.
       - name: Coverage gate self-test
         if: always()
         working-directory: android
