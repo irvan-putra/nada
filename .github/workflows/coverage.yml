@@ -42,7 +42,7 @@ jobs:
       - name: The JaCoCo report, whatever the tests did
         if: always()
         working-directory: android
-        run: gradle --no-daemon jacocoTestReport
+        run: gradle --no-daemon jacocoTestReport -x testDebugUnitTest
       - name: Coverage gate
         if: always()
         working-directory: android
