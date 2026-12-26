@@ -33,9 +33,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
-      - name: Unit tests under coverage, then the report
+      # The tests, then the report, then the gate, each judging what it found. The report used to
+      # ride in the same Gradle invocation as the tests, so a failing suite produced no report at
+      # all and the recorder had nothing to record.
+      - name: Unit tests under coverage
         working-directory: android
-        run: gradle --no-daemon testDebugUnitTest jacocoTestReport
+        run: gradle --no-daemon testDebugUnitTest
+      - name: The JaCoCo report, whatever the tests did
+        if: always()
+        working-directory: android
+        run: gradle --no-daemon jacocoTestReport
       - name: Coverage gate
         if: always()
         working-directory: android
