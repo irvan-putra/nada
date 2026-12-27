@@ -147,6 +147,7 @@ a runtime dependency.
 
 - [#4 Coverage gate at 100%, no exclusions: JVM unit tests, the ratchet, and the emulator smoke in the check list](https://github.com/irvan-putra/nada/issues/4)
 - [#5 Drive the site in a real browser before it deploys](https://github.com/irvan-putra/nada/issues/5)
+- [#6 Mutation testing: mutmut, the gate and the first measurement](https://github.com/irvan-putra/nada/issues/6)
 
 ## License
 
