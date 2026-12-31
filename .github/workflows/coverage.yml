@@ -54,7 +54,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-results
-          path: app/build/test-results/testDebugUnitTest/*.xml
+          path: android/app/build/test-results/testDebugUnitTest/*.xml
           if-no-files-found: error
           retention-days: 7
       - name: The JaCoCo report, whatever the tests did
