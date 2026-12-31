@@ -67,16 +67,14 @@ project to look at the notes.
       "name": "melody",
       "instrument": "Music Box",
       "notes": [
-        {"note": "C4", "start": 0, "duration": 1},
-        {"chord": ["E4", "G4"], "start": 1, "duration": 0.5, "velocity": 100}
+        { "note": "C4", "start": 0, "duration": 1 },
+        { "chord": ["E4", "G4"], "start": 1, "duration": 0.5, "velocity": 100 }
       ]
     },
     {
       "name": "drums",
       "drums": true,
-      "notes": [
-        {"note": "kick", "start": 0, "duration": 0.25}
-      ]
+      "notes": [{ "note": "kick", "start": 0, "duration": 0.25 }]
     }
   ]
 }
@@ -148,7 +146,6 @@ a runtime dependency.
 - **Import a .mid without dropping what it carries (idea).** The writer emits notes, program changes, tempo and time signature only, and the reader today only prints what it finds, so a file's pedal, bend and controller events are lost on the way in. A reader that builds a recipe plus a report of what it could not carry, a recipe field for those events, and round-trip fixtures in both implementations, would make nada two-way for anyone who starts from a file. Background: [Sonata](https://vanipy.com/kaji/sonata/), where the reader keeps them and writes them back. Nothing built. Tracked as issue #7.
 
 - [#4 Coverage gate at 100%, no exclusions: JVM unit tests, the ratchet, and the emulator smoke in the check list](https://github.com/irvan-putra/nada/issues/4)
-- [#5 Drive the site in a real browser before it deploys](https://github.com/irvan-putra/nada/issues/5)
 - [#6 Mutation testing: mutmut, the gate and the first measurement](https://github.com/irvan-putra/nada/issues/6)
 
 ## License
