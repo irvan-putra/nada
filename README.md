@@ -146,7 +146,6 @@ a runtime dependency.
 - **Import a .mid without dropping what it carries (idea).** The writer emits notes, program changes, tempo and time signature only, and the reader today only prints what it finds, so a file's pedal, bend and controller events are lost on the way in. A reader that builds a recipe plus a report of what it could not carry, a recipe field for those events, and round-trip fixtures in both implementations, would make nada two-way for anyone who starts from a file. Background: [Sonata](https://vanipy.com/kaji/sonata/), where the reader keeps them and writes them back. Nothing built. Tracked as issue #7.
 
 - [#4 Coverage gate at 100%, no exclusions: JVM unit tests, the ratchet, and the emulator smoke in the check list](https://github.com/irvan-putra/nada/issues/4)
-- [#6 Mutation testing: mutmut, the gate and the first measurement](https://github.com/irvan-putra/nada/issues/6)
 
 ## License
 
