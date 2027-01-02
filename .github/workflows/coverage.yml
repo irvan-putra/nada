@@ -15,7 +15,7 @@ on:
 
 env:
   # The patuh commit this repository records from. Moved by patuh's tools/bump_pins.py.
-  RATCHET_REF: 063e08c2e3f188202ed532f4e9597666899a8fa4
+  RATCHET_REF: 4f5a58752119355cd5554a9dd194724a71b1b00d
 concurrency:
   group: ${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: false
